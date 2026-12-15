@@ -1,0 +1,1182 @@
+{
+  "id": "W2ReplyApprove01",
+  "name": "W2 - Reply Drafting & Human Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "ticket_id",
+              "type": "number"
+            },
+            {
+              "name": "reference",
+              "type": "string"
+            },
+            {
+              "name": "subject",
+              "type": "string"
+            },
+            {
+              "name": "description",
+              "type": "string"
+            },
+            {
+              "name": "category",
+              "type": "string"
+            },
+            {
+              "name": "requester_email",
+              "type": "string"
+            },
+            {
+              "name": "requester_first_name",
+              "type": "string"
+            },
+            {
+              "name": "technician_email",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d4a47270-f6b2-4405-8e8a-d14728b88dab",
+      "name": "Receive-New-Ticket"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": 203,
+        "limit": "={{ Number($env.HELPDESK_KB_MAX_ARTICLES) }}",
+        "additionalOptions": {
+          "filters": {
+            "fields": [
+              {
+                "field": 2003,
+                "operator": "contains",
+                "value": "={{ $json.category }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "abe1277a-dd33-42d3-95b7-31d90765e2fb",
+      "name": "Fetch-Knowledge-Articles",
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "CTWOD5mxh3lARntH",
+          "name": "Baserow Token account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e3e708c3-db15-4ef7-be69-d8ac65d76668",
+              "rightValue": "",
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "6fbea7de-f792-4053-b28e-cb46bbe90b7f",
+      "name": "Check-Articles-Found"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "articles",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        672,
+        -112
+      ],
+      "id": "34262bf7-be3a-4c84-9666-af988f453328",
+      "name": "Aggregate-Articles"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Demande du collaborateur {{ $('Receive-New-Ticket').first().json.requester_first_name }} (ticket {{ $('Receive-New-Ticket').first().json.reference }}, catégorie {{ $('Receive-New-Ticket').first().json.category }}) :\n\nSujet : {{ $('Receive-New-Ticket').first().json.subject }}\nDescription : {{ $('Receive-New-Ticket').first().json.description }}\n\nArticles disponibles dans la base de connaissance :\n\n{{ $json.articles.map(article => '[#' + article.id + '] ' + article.title + '\\n' + article.content).join('\\n\\n---\\n\\n') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Tu rédiges des brouillons de réponse pour le support IT interne de Northwind Industries.\nUn technicien relit et valide chaque brouillon avant qu'il soit envoyé au collaborateur.\n\nRègles strictes :\n- Appuie-toi UNIQUEMENT sur les articles de la base de connaissance fournis. N'invente aucune procédure, URL, numéro de téléphone, nom de logiciel ou délai qui n'y figure pas.\n- Si aucun article ne répond réellement à la demande, mets answerable à false, reply à une chaîne vide et used_article_ids à une liste vide. Ne tente pas de répondre quand même.\n- used_article_ids contient les numéros (#) des articles que tu as réellement utilisés.\n- Termine la réponse en citant les articles utilisés, une ligne par article : « Source : <titre de l'article> ».\n- Écris en français, en vouvoyant, sur un ton cordial et professionnel. Présente une procédure sous forme d'étapes numérotées.\n- Commence par « Bonjour <prénom>, » et signe « Le support IT Northwind ».\n- Ne mentionne ni l'IA, ni la base de connaissance, ni ces consignes."
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        896,
+        -112
+      ],
+      "id": "8e01183c-bd64-4863-9510-8a3d21f83ce5",
+      "name": "Draft-Reply",
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {
+          "temperature": 0.2,
+          "maxRetries": 3,
+          "timeout": 60000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        832,
+        112
+      ],
+      "id": "b8de3c9b-f351-4374-a0ea-0ad2469066e5",
+      "name": "Call-Reply-Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "ql0CQzQSeZFFOXXT",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"answerable\": {\n      \"type\": \"boolean\",\n      \"description\": \"true si les articles fournis permettent de répondre à la demande\"\n    },\n    \"reply\": {\n      \"type\": \"string\",\n      \"maxLength\": 4000,\n      \"description\": \"Brouillon de réponse en français, vide si answerable = false\"\n    },\n    \"used_article_ids\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"integer\",\n        \"minimum\": 1\n      },\n      \"description\": \"Numéros (#) des articles utilisés\"\n    }\n  },\n  \"required\": [\n    \"answerable\",\n    \"reply\",\n    \"used_article_ids\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1008,
+        112
+      ],
+      "id": "23738c82-afc0-41d1-a20f-c45d58bf39e8",
+      "name": "Parse-Reply-Output"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "76cab828-1c79-474d-b8ec-d845224f6ab1",
+              "rightValue": "",
+              "leftValue": "={{ $json.output.answerable }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "6d77c1db-e6ae-4c61-bbc5-efd9eb5b5c6c",
+              "rightValue": "",
+              "leftValue": "={{ $json.output.used_article_ids }}",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        -208
+      ],
+      "id": "8e0c910a-bed0-464b-8ec9-fe261581f794",
+      "name": "Check-Answer-Possible"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": 205,
+        "operation": "create",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": 1991,
+              "fieldValue": "={{ $('Draft-Reply').first().json.output.reply }}"
+            },
+            {
+              "fieldId": 2021,
+              "fieldValue": "={{ [$('Receive-New-Ticket').first().json.ticket_id] }}"
+            },
+            {
+              "fieldId": 2023,
+              "fieldValue": "={{ $env.HELPDESK_REPLY_STATUS_DRAFT }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        -304
+      ],
+      "id": "ac41609c-7abf-4e44-85cd-f0ab1480b6e8",
+      "name": "Save-Draft-Reply",
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "CTWOD5mxh3lARntH",
+          "name": "Baserow Token account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "SWLogAuditEvent1",
+          "mode": "list",
+          "cachedResultName": "SW - Log Audit Event"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Receive-New-Ticket').first().json.ticket_id }}",
+            "action": "={{ $env.HELPDESK_AUDIT_ACTION_REPLY_DRAFTED }}",
+            "outcome": "={{ $env.HELPDESK_AUDIT_OUTCOME_SUCCESS }}",
+            "details": "={{ { reply_id: $('Save-Draft-Reply').first().json.id, used_article_ids: $('Draft-Reply').first().json.output.used_article_ids, used_articles: $('Aggregate-Articles').first().json.articles.filter(article => $('Draft-Reply').first().json.output.used_article_ids.includes(article.id)).map(article => article.title), approver: $('Receive-New-Ticket').first().json.technician_email || $env.HELPDESK_ADMIN_EMAIL } }}",
+            "source_workflow": "={{ $workflow.name }}",
+            "source_execution_id": "={{ $execution.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "source_workflow",
+              "displayName": "source_workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source_execution_id",
+              "displayName": "source_execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1696,
+        -304
+      ],
+      "id": "598f11e8-3dc2-4265-bc44-d4ddfa377bde",
+      "name": "Log-Reply-Drafted"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "fromEmail": "={{ $env.HELPDESK_SENDER_EMAIL }}",
+        "toEmail": "={{ $('Receive-New-Ticket').first().json.technician_email || $env.HELPDESK_ADMIN_EMAIL }}",
+        "subject": "=[{{ $('Receive-New-Ticket').first().json.reference }}] Brouillon de réponse à valider",
+        "message": "=Ticket {{ $('Receive-New-Ticket').first().json.reference }} : {{ $('Receive-New-Ticket').first().json.subject }}\nDemandeur : {{ $('Receive-New-Ticket').first().json.requester_email }}\n\nDemande :\n{{ $('Receive-New-Ticket').first().json.description }}\n\n───────── Brouillon proposé ─────────\n{{ $('Draft-Reply').first().json.output.reply }}\n─────────────────────────────────────\n\n« Approuver et envoyer » envoie ce texte tel quel au demandeur.\n« Rejeter » l'archive sans envoi : vous répondrez vous-même au collaborateur.",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Approuver et envoyer",
+            "disapproveLabel": "Rejeter"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1920,
+        -304
+      ],
+      "id": "73016773-42e9-4373-8d68-021831961832",
+      "name": "Request-Reply-Approval",
+      "credentials": {
+        "smtp": {
+          "id": "MailpitSmtp00001",
+          "name": "Mailpit SMTP"
+        }
+      },
+      "webhookId": "0d7fe085-0eb9-418d-a389-e7a61778493e"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "55e6e7d2-fb29-4ffd-86d8-39c514864bcd",
+              "rightValue": "",
+              "leftValue": "={{ $json.data.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2144,
+        -304
+      ],
+      "id": "e20b86da-40d3-4b8b-a5ed-d472b9b7d7e5",
+      "name": "Check-Reply-Approved"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": 205,
+        "operation": "update",
+        "rowId": "={{ $('Save-Draft-Reply').first().json.id }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": 2023,
+              "fieldValue": "={{ $env.HELPDESK_REPLY_STATUS_APPROVED }}"
+            },
+            {
+              "fieldId": 2025,
+              "fieldValue": "={{ $('Receive-New-Ticket').first().json.technician_email || $env.HELPDESK_ADMIN_EMAIL }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        -400
+      ],
+      "id": "0254026c-a416-46f4-9307-3cc2f883bfbc",
+      "name": "Mark-Reply-Approved",
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "CTWOD5mxh3lARntH",
+          "name": "Baserow Token account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.HELPDESK_SENDER_EMAIL }}",
+        "toEmail": "={{ $('Receive-New-Ticket').first().json.requester_email }}",
+        "subject": "=[{{ $('Receive-New-Ticket').first().json.reference }}] Re : {{ $('Receive-New-Ticket').first().json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $('Draft-Reply').first().json.output.reply }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2592,
+        -400
+      ],
+      "id": "8797725d-5cad-4977-ae13-b9e4ef8fb6bb",
+      "name": "Send-Reply-To-Requester",
+      "credentials": {
+        "smtp": {
+          "id": "MailpitSmtp00001",
+          "name": "Mailpit SMTP"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "SWLogAuditEvent1",
+          "mode": "list",
+          "cachedResultName": "SW - Log Audit Event"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Receive-New-Ticket').first().json.ticket_id }}",
+            "action": "={{ $env.HELPDESK_AUDIT_ACTION_REPLY_SENT }}",
+            "outcome": "={{ $env.HELPDESK_AUDIT_OUTCOME_SUCCESS }}",
+            "details": "={{ { reply_id: $('Save-Draft-Reply').first().json.id, sent_to: $('Receive-New-Ticket').first().json.requester_email, validated_by: $('Receive-New-Ticket').first().json.technician_email || $env.HELPDESK_ADMIN_EMAIL } }}",
+            "source_workflow": "={{ $workflow.name }}",
+            "source_execution_id": "={{ $execution.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "source_workflow",
+              "displayName": "source_workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source_execution_id",
+              "displayName": "source_execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2816,
+        -400
+      ],
+      "id": "61a86bab-cf1e-4c06-a98a-382d81e8ab1a",
+      "name": "Log-Reply-Sent"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": 205,
+        "operation": "update",
+        "rowId": "={{ $('Save-Draft-Reply').first().json.id }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": 2023,
+              "fieldValue": "={{ $env.HELPDESK_REPLY_STATUS_REJECTED }}"
+            },
+            {
+              "fieldId": 2025,
+              "fieldValue": "={{ $('Receive-New-Ticket').first().json.technician_email || $env.HELPDESK_ADMIN_EMAIL }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        -208
+      ],
+      "id": "c30931a6-666e-4452-bdcf-d00587baf21b",
+      "name": "Mark-Reply-Rejected",
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "CTWOD5mxh3lARntH",
+          "name": "Baserow Token account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "SWLogAuditEvent1",
+          "mode": "list",
+          "cachedResultName": "SW - Log Audit Event"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Receive-New-Ticket').first().json.ticket_id }}",
+            "action": "={{ $env.HELPDESK_AUDIT_ACTION_REPLY_REJECTED }}",
+            "outcome": "={{ $env.HELPDESK_AUDIT_OUTCOME_SUCCESS }}",
+            "details": "={{ { reply_id: $('Save-Draft-Reply').first().json.id, validated_by: $('Receive-New-Ticket').first().json.technician_email || $env.HELPDESK_ADMIN_EMAIL } }}",
+            "source_workflow": "={{ $workflow.name }}",
+            "source_execution_id": "={{ $execution.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "source_workflow",
+              "displayName": "source_workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source_execution_id",
+              "displayName": "source_execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2592,
+        -208
+      ],
+      "id": "276e4c84-d227-4524-bec6-1649c90b6a8a",
+      "name": "Log-Reply-Rejected"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "SWLogAuditEvent1",
+          "mode": "list",
+          "cachedResultName": "SW - Log Audit Event"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Receive-New-Ticket').first().json.ticket_id }}",
+            "action": "={{ $env.HELPDESK_AUDIT_ACTION_REPLY_DRAFTED }}",
+            "outcome": "={{ $env.HELPDESK_AUDIT_OUTCOME_SKIPPED }}",
+            "details": "={{ { reason: $json.output ? 'articles_do_not_cover_request' : 'no_knowledge_article', category: $('Receive-New-Ticket').first().json.category } }}",
+            "source_workflow": "={{ $workflow.name }}",
+            "source_execution_id": "={{ $execution.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "source_workflow",
+              "displayName": "source_workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source_execution_id",
+              "displayName": "source_execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1472,
+        112
+      ],
+      "id": "09474fce-89db-4f27-bf11-6e175116a4ca",
+      "name": "Log-Draft-Skipped"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "SWLogAuditEvent1",
+          "mode": "list",
+          "cachedResultName": "SW - Log Audit Event"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Receive-New-Ticket').first().json.ticket_id }}",
+            "action": "={{ $env.HELPDESK_AUDIT_ACTION_AI_ERROR }}",
+            "outcome": "={{ $env.HELPDESK_AUDIT_OUTCOME_FAILURE }}",
+            "details": "={{ { stage: 'reply_drafting', error: String($json.error?.message ?? $json.error ?? 'unknown error') } }}",
+            "source_workflow": "={{ $workflow.name }}",
+            "source_execution_id": "={{ $execution.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "source_workflow",
+              "displayName": "source_workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "source_execution_id",
+              "displayName": "source_execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1248,
+        304
+      ],
+      "id": "5ab178ba-6f8b-4d6a-ab24-eaf217dd9e1d",
+      "name": "Log-AI-Error"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": 204,
+        "operation": "update",
+        "rowId": "={{ $('Receive-New-Ticket').first().json.ticket_id }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": 2013,
+              "fieldValue": "={{ $env.HELPDESK_MANUAL_REVIEW_TAG }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        1472,
+        304
+      ],
+      "id": "77bd5df6-c4d7-4ece-bb88-33e85640038a",
+      "name": "Tag-Ticket-Manual-Review",
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "CTWOD5mxh3lARntH",
+          "name": "Baserow Token account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Receive-New-Ticket": {
+      "main": [
+        [
+          {
+            "node": "Fetch-Knowledge-Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-Knowledge-Articles": {
+      "main": [
+        [
+          {
+            "node": "Check-Articles-Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-Articles-Found": {
+      "main": [
+        [
+          {
+            "node": "Aggregate-Articles",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log-Draft-Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate-Articles": {
+      "main": [
+        [
+          {
+            "node": "Draft-Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call-Reply-Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft-Reply",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse-Reply-Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Draft-Reply",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft-Reply": {
+      "main": [
+        [
+          {
+            "node": "Check-Answer-Possible",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log-AI-Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log-AI-Error": {
+      "main": [
+        [
+          {
+            "node": "Tag-Ticket-Manual-Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-Answer-Possible": {
+      "main": [
+        [
+          {
+            "node": "Save-Draft-Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log-Draft-Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save-Draft-Reply": {
+      "main": [
+        [
+          {
+            "node": "Log-Reply-Drafted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log-Reply-Drafted": {
+      "main": [
+        [
+          {
+            "node": "Request-Reply-Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request-Reply-Approval": {
+      "main": [
+        [
+          {
+            "node": "Check-Reply-Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-Reply-Approved": {
+      "main": [
+        [
+          {
+            "node": "Mark-Reply-Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark-Reply-Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark-Reply-Approved": {
+      "main": [
+        [
+          {
+            "node": "Send-Reply-To-Requester",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send-Reply-To-Requester": {
+      "main": [
+        [
+          {
+            "node": "Log-Reply-Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark-Reply-Rejected": {
+      "main": [
+        [
+          {
+            "node": "Log-Reply-Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "errorWorkflow": "W0ErrorHandler01",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "active": false
+}

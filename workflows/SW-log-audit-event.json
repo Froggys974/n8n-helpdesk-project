@@ -1,0 +1,167 @@
+{
+  "id": "SWLogAuditEvent1",
+  "name": "SW - Log Audit Event",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "ticket_id",
+              "type": "number"
+            },
+            {
+              "name": "action",
+              "type": "string"
+            },
+            {
+              "name": "outcome",
+              "type": "string"
+            },
+            {
+              "name": "details",
+              "type": "object"
+            },
+            {
+              "name": "source_workflow",
+              "type": "string"
+            },
+            {
+              "name": "source_execution_id",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "738eaa4b-c9ed-46d0-bbe5-5f7e3bd20056",
+      "name": "Receive-Audit-Event"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": 206,
+        "operation": "create",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": 2027,
+              "fieldValue": "={{ $json.ticket_id ? [$json.ticket_id] : [] }}"
+            },
+            {
+              "fieldId": 1992,
+              "fieldValue": "={{ $json.action }}"
+            },
+            {
+              "fieldId": 2029,
+              "fieldValue": "={{ $json.outcome }}"
+            },
+            {
+              "fieldId": 2030,
+              "fieldValue": "={{ JSON.stringify($json.details, null, 2) }}"
+            },
+            {
+              "fieldId": 2031,
+              "fieldValue": "={{ $json.source_workflow }}"
+            },
+            {
+              "fieldId": 2032,
+              "fieldValue": "={{ $json.source_execution_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "e3ff812b-7f50-4dd2-a734-f49812d98ac9",
+      "name": "Create-Audit-Entry",
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "CTWOD5mxh3lARntH",
+          "name": "Baserow Token account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "aa034fcb-0982-49d8-8e01-a824e94d7332",
+              "name": "logged",
+              "value": "={{ $json.id !== undefined }}",
+              "type": "boolean"
+            },
+            {
+              "id": "9581180b-9d60-4658-9c40-f90ec2a9efe9",
+              "name": "audit_id",
+              "value": "={{ $json.id ?? null }}",
+              "type": "number"
+            },
+            {
+              "id": "0f5f0888-05c6-4baf-85fd-443fc9a01635",
+              "name": "error",
+              "value": "={{ $json.error ? String($json.error.message ?? $json.error) : '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "b0769a1d-1b91-4ed4-9dbe-354ffa8c27d7",
+      "name": "Return-Audit-Result"
+    }
+  ],
+  "connections": {
+    "Receive-Audit-Event": {
+      "main": [
+        [
+          {
+            "node": "Create-Audit-Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create-Audit-Entry": {
+      "main": [
+        [
+          {
+            "node": "Return-Audit-Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris",
+    "errorWorkflow": "W0ErrorHandler01",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "active": false
+}

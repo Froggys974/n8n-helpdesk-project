@@ -129,13 +129,13 @@
     {
       "parameters": {
         "authentication": "databaseToken",
-        "tableId": 845,
+        "tableId": 201,
         "limit": 1,
         "additionalOptions": {
           "filters": {
             "fields": [
               {
-                "field": 7949,
+                "field": 1987,
                 "operator": "equal",
                 "value": "={{ $json.email }}"
               }
@@ -212,28 +212,28 @@
     {
       "parameters": {
         "authentication": "databaseToken",
-        "tableId": 841,
+        "tableId": 204,
         "limit": 1,
         "additionalOptions": {
           "filters": {
             "fields": [
               {
-                "field": 7959,
+                "field": 2014,
                 "operator": "link_row_has",
                 "value": "={{ $json.id.toString() }}"
               },
               {
-                "field": 7939,
+                "field": 2007,
                 "operator": "equal",
                 "value": "={{ $('Normalize-Request').item.json.subject }}"
               },
               {
-                "field": 7981,
+                "field": 2020,
                 "operator": "equal",
                 "value": "1"
               },
               {
-                "field": 7979,
+                "field": 2019,
                 "operator": "date_is",
                 "value": "today",
                 "timezone": "={{ $env.GENERIC_TIMEZONE }}"
@@ -331,13 +331,13 @@
     {
       "parameters": {
         "authentication": "databaseToken",
-        "tableId": 841,
+        "tableId": 204,
         "operation": "update",
         "rowId": "={{ $json.id }}",
         "fieldsUi": {
           "fieldValues": [
             {
-              "fieldId": 7940,
+              "fieldId": 2008,
               "fieldValue": "={{ $json.description }}\n\n--- Relance du {{ $now.toFormat('dd/MM/yyyy HH:mm') }} ---\n{{ $('Normalize-Request').item.json.description }}"
             }
           ]
@@ -461,18 +461,18 @@
     {
       "parameters": {
         "authentication": "databaseToken",
-        "tableId": 846,
+        "tableId": 202,
         "limit": 1,
         "additionalOptions": {
           "filters": {
             "fields": [
               {
-                "field": 7955,
+                "field": 2002,
                 "operator": "boolean",
                 "value": "1"
               },
               {
-                "field": 7953,
+                "field": 2000,
                 "operator": "contains",
                 "value": "={{ $json.output.required_skill }}"
               }
@@ -481,7 +481,7 @@
           "order": {
             "fields": [
               {
-                "field": 7954,
+                "field": 2001,
                 "direction": ""
               }
             ]
@@ -700,52 +700,52 @@
     {
       "parameters": {
         "authentication": "databaseToken",
-        "tableId": 841,
+        "tableId": 204,
         "operation": "create",
         "fieldsUi": {
           "fieldValues": [
             {
-              "fieldId": 7927,
+              "fieldId": 1990,
               "fieldValue": "={{ $('Normalize-Request').item.json.reference }}"
             },
             {
-              "fieldId": 7939,
+              "fieldId": 2007,
               "fieldValue": "={{ $('Normalize-Request').item.json.subject }}"
             },
             {
-              "fieldId": 7940,
+              "fieldId": 2008,
               "fieldValue": "={{ $('Normalize-Request').item.json.description }}"
             },
             {
-              "fieldId": 7978,
+              "fieldId": 2012,
               "fieldValue": "={{ $('Normalize-Request').item.json.declared_urgency }}"
             },
             {
-              "fieldId": 7941,
+              "fieldId": 2009,
               "fieldValue": "={{ $json.triage.category }}"
             },
             {
-              "fieldId": 7956,
+              "fieldId": 2010,
               "fieldValue": "={{ $json.triage.priority }}"
             },
             {
-              "fieldId": 7957,
+              "fieldId": 2011,
               "fieldValue": "={{ $env.HELPDESK_TICKET_STATUS_NEW }}"
             },
             {
-              "fieldId": 7958,
+              "fieldId": 2013,
               "fieldValue": "={{ $json.tags }}"
             },
             {
-              "fieldId": 7959,
+              "fieldId": 2014,
               "fieldValue": "={{ $('Fetch-Collaborator').item.json.id }}"
             },
             {
-              "fieldId": 7961,
+              "fieldId": 2016,
               "fieldValue": "={{ $json.technician?.id ?? '' }}"
             },
             {
-              "fieldId": 7980,
+              "fieldId": 2018,
               "fieldValue": "={{ $json.due_at }}"
             }
           ]
@@ -771,56 +771,98 @@
     },
     {
       "parameters": {
-        "authentication": "databaseToken",
-        "tableId": 844,
-        "operation": "create",
-        "fieldsUi": {
-          "fieldValues": [
+        "workflowId": {
+          "__rl": true,
+          "value": "SWLogAuditEvent1",
+          "mode": "list",
+          "cachedResultName": "SW - Log Audit Event"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $json.id }}",
+            "action": "={{ $('Prepare-Ticket-Record').item.json.audit.action }}",
+            "outcome": "={{ $('Prepare-Ticket-Record').item.json.audit.outcome }}",
+            "details": "={{ $('Prepare-Ticket-Record').item.json.triage }}",
+            "source_workflow": "={{ $workflow.name }}",
+            "source_execution_id": "={{ $execution.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
             {
-              "fieldId": 7937,
-              "fieldValue": "={{ $json.id }}"
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
             },
             {
-              "fieldId": 7938,
-              "fieldValue": "={{ $('Prepare-Ticket-Record').item.json.audit.action }}"
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
             },
             {
-              "fieldId": 7976,
-              "fieldValue": "={{ $('Prepare-Ticket-Record').item.json.audit.outcome }}"
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
             },
             {
-              "fieldId": 7975,
-              "fieldValue": "={{ JSON.stringify($('Prepare-Ticket-Record').item.json.triage, null, 2) }}"
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
             },
             {
-              "fieldId": 7982,
-              "fieldValue": "={{ $workflow.name }}"
+              "id": "source_workflow",
+              "displayName": "source_workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
             },
             {
-              "fieldId": 7983,
-              "fieldValue": "={{ $execution.id }}"
+              "id": "source_execution_id",
+              "displayName": "source_execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
             }
-          ]
-        }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
       },
-      "type": "n8n-nodes-base.baserow",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
       "position": [
         2800,
         -64
       ],
       "id": "a74925c9-7181-4148-a9d3-665e713cea12",
-      "name": "Log-Triage-Decision",
-      "credentials": {
-        "baserowTokenApi": {
-          "id": "CTWOD5mxh3lARntH",
-          "name": "Baserow Token account"
-        }
-      },
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000
+      "name": "Log-Triage-Decision"
     },
     {
       "parameters": {
@@ -898,7 +940,7 @@
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        3472,
+        3696,
         -160
       ],
       "id": "fe4d8608-901b-47d7-b3af-53d22eb80a19",
@@ -911,6 +953,160 @@
       },
       "onError": "continueRegularOutput",
       "webhookId": "1403eb6a-2b63-4102-9638-80af1fb5c4de"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": 202,
+        "operation": "update",
+        "rowId": "={{ $('Prepare-Ticket-Record').item.json.technician.id }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": 2001,
+              "fieldValue": "={{ Number($('Fetch-Qualified-Technician').item.json.open_tickets ?? 0) + 1 }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        3472,
+        -160
+      ],
+      "id": "4c6377cc-5506-43ba-9c21-1d9e7c6b710d",
+      "name": "Increment-Technician-Load",
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "CTWOD5mxh3lARntH",
+          "name": "Baserow Token account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "W2ReplyApprove01",
+          "mode": "list",
+          "cachedResultName": "W2 - Reply Drafting & Human Approval"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Create-Ticket').item.json.id }}",
+            "reference": "={{ $('Normalize-Request').item.json.reference }}",
+            "subject": "={{ $('Normalize-Request').item.json.subject }}",
+            "description": "={{ $('Normalize-Request').item.json.description }}",
+            "category": "={{ $('Prepare-Ticket-Record').item.json.triage.category }}",
+            "requester_email": "={{ $('Normalize-Request').item.json.email }}",
+            "requester_first_name": "={{ $('Fetch-Collaborator').item.json.first_name }}",
+            "technician_email": "={{ $('Prepare-Ticket-Record').item.json.technician?.email ?? '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "reference",
+              "displayName": "reference",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "requester_email",
+              "displayName": "requester_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "requester_first_name",
+              "displayName": "requester_first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "technician_email",
+              "displayName": "technician_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3024,
+        160
+      ],
+      "id": "17353884-9ad0-4918-acff-40609965c4e6",
+      "name": "Start-Reply-Drafting",
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -1125,6 +1321,11 @@
             "node": "Notify-Requester",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Start-Reply-Drafting",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -1141,6 +1342,17 @@
       ]
     },
     "Check-Technician-Assigned": {
+      "main": [
+        [
+          {
+            "node": "Increment-Technician-Load",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment-Technician-Load": {
       "main": [
         [
           {
