@@ -12,3 +12,4 @@ n8n_encryption_key.txt
 *.log
 .DS_Store
 Thumbs.db
+node_modules/

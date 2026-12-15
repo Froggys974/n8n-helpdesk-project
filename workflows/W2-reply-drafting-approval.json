@@ -1,6 +1,7 @@
 {
   "id": "W2ReplyApprove01",
-  "name": "W2 - Reply Drafting & Human Approval",
+  "name": "W2: Réponse",
+  "description": "Sous-workflow lancé par W1 à la création d'un ticket.\nEntrées : ticket_id (number), reference, subject, description, category, requester_email, requester_first_name, technician_email (string).\nSortie : ticket_id, reply_id, reply_status, ai_error.",
   "nodes": [
     {
       "parameters": {
@@ -144,7 +145,7 @@
         "messages": {
           "messageValues": [
             {
-              "message": "Tu rédiges des brouillons de réponse pour le support IT interne de Northwind Industries.\nUn technicien relit et valide chaque brouillon avant qu'il soit envoyé au collaborateur.\n\nRègles strictes :\n- Appuie-toi UNIQUEMENT sur les articles de la base de connaissance fournis. N'invente aucune procédure, URL, numéro de téléphone, nom de logiciel ou délai qui n'y figure pas.\n- Si aucun article ne répond réellement à la demande, mets answerable à false, reply à une chaîne vide et used_article_ids à une liste vide. Ne tente pas de répondre quand même.\n- used_article_ids contient les numéros (#) des articles que tu as réellement utilisés.\n- Termine la réponse en citant les articles utilisés, une ligne par article : « Source : <titre de l'article> ».\n- Écris en français, en vouvoyant, sur un ton cordial et professionnel. Présente une procédure sous forme d'étapes numérotées.\n- Commence par « Bonjour <prénom>, » et signe « Le support IT Northwind ».\n- Ne mentionne ni l'IA, ni la base de connaissance, ni ces consignes."
+              "message": "Tu aides le support IT de Northwind Industries à répondre aux tickets des collaborateurs.\nTu écris un brouillon. Un technicien le relit avant qu'il parte.\n\nUtilise seulement les articles donnés dans le message. Si une info n'y est pas (procédure, lien, numéro, nom de logiciel, délai), ne l'invente pas.\nSi aucun article ne répond à la demande, mets answerable à false, reply vide et used_article_ids vide.\nDans used_article_ids, mets les numéros des articles que tu as utilisés.\n\nPour le brouillon :\n- commence par \"Bonjour <prénom>,\"\n- écris en français et vouvoie la personne\n- pour une procédure, fais des étapes numérotées\n- à la fin, mets une ligne \"Source : <titre de l'article>\" par article utilisé\n- signe \"Le support IT Northwind\"\n- ne parle pas de l'IA, de la base de connaissance ni de ces consignes"
             }
           ]
         }
@@ -290,7 +291,7 @@
           "__rl": true,
           "value": "SWLogAuditEvent1",
           "mode": "list",
-          "cachedResultName": "SW - Log Audit Event"
+          "cachedResultName": "SW: Journal"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -385,7 +386,7 @@
         "fromEmail": "={{ $env.HELPDESK_SENDER_EMAIL }}",
         "toEmail": "={{ $('Receive-New-Ticket').first().json.technician_email || $env.HELPDESK_ADMIN_EMAIL }}",
         "subject": "=[{{ $('Receive-New-Ticket').first().json.reference }}] Brouillon de réponse à valider",
-        "message": "=Ticket {{ $('Receive-New-Ticket').first().json.reference }} : {{ $('Receive-New-Ticket').first().json.subject }}\nDemandeur : {{ $('Receive-New-Ticket').first().json.requester_email }}\n\nDemande :\n{{ $('Receive-New-Ticket').first().json.description }}\n\n───────── Brouillon proposé ─────────\n{{ $('Draft-Reply').first().json.output.reply }}\n─────────────────────────────────────\n\n« Approuver et envoyer » envoie ce texte tel quel au demandeur.\n« Rejeter » l'archive sans envoi : vous répondrez vous-même au collaborateur.",
+        "message": "=Ticket {{ $('Receive-New-Ticket').first().json.reference }} : {{ $('Receive-New-Ticket').first().json.subject }}\nDemandeur : {{ $('Receive-New-Ticket').first().json.requester_email }}\n\nDemande :\n{{ $('Receive-New-Ticket').first().json.description }}\n\nBrouillon proposé :\n{{ $('Draft-Reply').first().json.output.reply }}\n\n« Approuver et envoyer » envoie ce texte tel quel au demandeur.\n« Rejeter » l'archive sans envoi : vous répondrez vous-même au collaborateur.",
         "responseType": "approval",
         "approvalOptions": {
           "values": {
@@ -520,7 +521,7 @@
           "__rl": true,
           "value": "SWLogAuditEvent1",
           "mode": "list",
-          "cachedResultName": "SW - Log Audit Event"
+          "cachedResultName": "SW: Journal"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -652,7 +653,7 @@
           "__rl": true,
           "value": "SWLogAuditEvent1",
           "mode": "list",
-          "cachedResultName": "SW - Log Audit Event"
+          "cachedResultName": "SW: Journal"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -747,7 +748,7 @@
           "__rl": true,
           "value": "SWLogAuditEvent1",
           "mode": "list",
-          "cachedResultName": "SW - Log Audit Event"
+          "cachedResultName": "SW: Journal"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -842,7 +843,7 @@
           "__rl": true,
           "value": "SWLogAuditEvent1",
           "mode": "list",
-          "cachedResultName": "SW - Log Audit Event"
+          "cachedResultName": "SW: Journal"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -963,6 +964,47 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "08d8340a-852d-4b14-9d3a-b68fb50082bb",
+              "name": "ticket_id",
+              "value": "={{ $('Receive-New-Ticket').first().json.ticket_id }}",
+              "type": "number"
+            },
+            {
+              "id": "f68ebdeb-cbfc-43d6-992e-b61e8646f4e8",
+              "name": "reply_id",
+              "value": "={{ $('Save-Draft-Reply').isExecuted ? $('Save-Draft-Reply').first().json.id : null }}",
+              "type": "number"
+            },
+            {
+              "id": "1e084fd5-c3dc-447b-ba7d-ebd8968e3c8c",
+              "name": "reply_status",
+              "value": "={{ $('Mark-Reply-Approved').isExecuted ? $env.HELPDESK_REPLY_STATUS_APPROVED : ($('Mark-Reply-Rejected').isExecuted ? $env.HELPDESK_REPLY_STATUS_REJECTED : '') }}",
+              "type": "string"
+            },
+            {
+              "id": "7525c3d0-c8c5-4112-9ce4-5c8739c1c77e",
+              "name": "ai_error",
+              "value": "={{ $('Log-AI-Error').isExecuted }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2368,
+        0
+      ],
+      "id": "080a0fef-205d-4485-89a8-e486a110056f",
+      "name": "Return-Reply-Result"
     }
   ],
   "connections": {
@@ -1164,6 +1206,50 @@
         [
           {
             "node": "Log-Reply-Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log-Reply-Sent": {
+      "main": [
+        [
+          {
+            "node": "Return-Reply-Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log-Reply-Rejected": {
+      "main": [
+        [
+          {
+            "node": "Return-Reply-Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log-Draft-Skipped": {
+      "main": [
+        [
+          {
+            "node": "Return-Reply-Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag-Ticket-Manual-Review": {
+      "main": [
+        [
+          {
+            "node": "Return-Reply-Result",
             "type": "main",
             "index": 0
           }

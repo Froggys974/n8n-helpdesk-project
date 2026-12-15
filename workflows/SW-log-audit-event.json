@@ -1,6 +1,7 @@
 {
   "id": "SWLogAuditEvent1",
-  "name": "SW - Log Audit Event",
+  "name": "SW: Journal",
+  "description": "Sous-workflow appelé par W1, W2, W4 et W5. Écrit une ligne dans AuditLog.\nEntrées : ticket_id (number, vide si pas de ticket), action, outcome, details (object), source_workflow, source_execution_id.\nSortie : logged (boolean), audit_id (number), error (string).\nNe bloque jamais l'appelant.",
   "nodes": [
     {
       "parameters": {
