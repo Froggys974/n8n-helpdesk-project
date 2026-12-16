@@ -1,6 +1,6 @@
 {
   "id": "W0ErrorHandler01",
-  "name": "W0 - Global Error Handler",
+  "name": "W0: Erreurs",
   "nodes": [
     {
       "parameters": {},

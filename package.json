@@ -1,0 +1,20 @@
+{
+  "name": "n8n-helpdesk-project",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "all": "node setup.ts",
+    "start": "docker compose up -d",
+    "stop": "docker compose stop",
+    "schema": "node seed/schema.ts",
+    "seed": "node seed/seed.ts",
+    "check": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2"
+  }
+}

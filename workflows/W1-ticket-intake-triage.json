@@ -1,17 +1,17 @@
 {
   "id": "d4xHa9FpwCp0t0nK",
-  "name": "W1 - Ticket Intake & AI Triage",
+  "name": "W1: Triage",
   "nodes": [
     {
       "parameters": {
         "formTitle": "Demande de support IT",
-        "formDescription": "Northwind Industries — décrivez votre problème, le support IT vous répond par e-mail.",
+        "formDescription": "Quel est votre problème ? le support IT vous répond par e-mail le plus rapidement possible.",
         "formFields": {
           "values": [
             {
               "fieldLabel": "Email",
-              "fieldName": "email",
               "fieldType": "email",
+              "fieldName": "email",
               "placeholder": "prenom.nom@northwind.com",
               "requiredField": true
             },
@@ -23,15 +23,15 @@
             },
             {
               "fieldLabel": "Description",
-              "fieldName": "description",
               "fieldType": "textarea",
+              "fieldName": "description",
               "placeholder": "Que se passe-t-il ? Depuis quand ? Message d'erreur ?",
               "requiredField": true
             },
             {
               "fieldLabel": "Urgence ressentie",
-              "fieldName": "declared_urgency",
               "fieldType": "dropdown",
+              "fieldName": "declared_urgency",
               "fieldOptions": {
                 "values": [
                   {
@@ -57,7 +57,6 @@
           "buttonLabel": "Envoyer",
           "respondWithOptions": {
             "values": {
-              "respondWith": "text",
               "formSubmittedText": "Merci, votre demande a bien été reçue. Vous allez recevoir un accusé de réception par e-mail."
             }
           }
@@ -136,7 +135,6 @@
             "fields": [
               {
                 "field": 1987,
-                "operator": "equal",
                 "value": "={{ $json.email }}"
               }
             ]
@@ -151,16 +149,16 @@
       ],
       "id": "97d3140b-8a8d-42fa-81ba-477651ade961",
       "name": "Fetch-Collaborator",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "credentials": {
         "baserowTokenApi": {
           "id": "CTWOD5mxh3lARntH",
           "name": "Baserow Token account"
         }
-      },
-      "alwaysOutputData": true,
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000
+      }
     },
     {
       "parameters": {
@@ -204,7 +202,7 @@
       "typeVersion": 1,
       "position": [
         896,
-        200
+        208
       ],
       "id": "cc4ae16d-6450-48a6-b4bd-d4305b046d7a",
       "name": "Reject-Unknown-Requester"
@@ -224,19 +222,17 @@
               },
               {
                 "field": 2007,
-                "operator": "equal",
                 "value": "={{ $('Normalize-Request').item.json.subject }}"
               },
               {
                 "field": 2020,
-                "operator": "equal",
                 "value": "1"
               },
               {
                 "field": 2019,
                 "operator": "date_is",
-                "value": "today",
-                "timezone": "={{ $env.GENERIC_TIMEZONE }}"
+                "timezone": "={{ $env.GENERIC_TIMEZONE }}",
+                "value": "today"
               }
             ]
           }
@@ -250,16 +246,16 @@
       ],
       "id": "de1cbc38-5ac8-4d40-9617-bc1385011b40",
       "name": "Fetch-Same-Day-Duplicate",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "credentials": {
         "baserowTokenApi": {
           "id": "CTWOD5mxh3lARntH",
           "name": "Baserow Token account"
         }
-      },
-      "alwaysOutputData": true,
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000
+      }
     },
     {
       "parameters": {
@@ -331,8 +327,8 @@
     {
       "parameters": {
         "authentication": "databaseToken",
-        "tableId": 204,
         "operation": "update",
+        "tableId": 204,
         "rowId": "={{ $json.id }}",
         "fieldsUi": {
           "fieldValues": [
@@ -351,15 +347,15 @@
       ],
       "id": "78657f26-eb17-492c-b436-b336ef436c05",
       "name": "Update-Duplicate-Ticket",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "credentials": {
         "baserowTokenApi": {
           "id": "CTWOD5mxh3lARntH",
           "name": "Baserow Token account"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000
+      }
     },
     {
       "parameters": {
@@ -372,7 +368,8 @@
               "message": "Tu es l'agent de triage du support IT interne de Northwind Industries (PME industrielle de 220 collaborateurs, deux sites et un tiers en télétravail).\nTa seule mission est de classer une demande de support. Tu ne réponds jamais au collaborateur.\n\nCatégories possibles :\n- hardware : poste de travail, périphériques, imprimantes, commande de matériel\n- access : comptes, mots de passe, MFA, droits d'accès, authentification VPN\n- software : installation, licences, bugs applicatifs, messagerie\n- network : connectivité, Wi-Fi, réseau du site, connexion VPN instable\n- onboarding : arrivée ou départ d'un collaborateur, préparation d'un poste\n- other : tout ce qui ne rentre dans aucune catégorie ci-dessus\n\nPriorités :\n- P1 : bloque un site, une équipe entière ou la production, ou risque de sécurité\n- P2 : bloque une personne sans solution de contournement\n- P3 : gênant mais un contournement existe\n- P4 : demande d'information, de confort ou planifiable\n\nRègles :\n- L'urgence déclarée par le collaborateur est un indice, pas une vérité : base-toi sur l'impact réel décrit.\n- required_skill est la compétence technicien nécessaire, choisie parmi les mêmes valeurs que category.\n- confidence est ta certitude entre 0 et 1. Baisse-la si la demande est vague, incomplète ou ambiguë.\n- needs_human_review vaut true si la demande touche à la sécurité, à des données personnelles, à la direction, ou si elle est ambiguë.\n- summary est un résumé neutre en français de 280 caractères maximum.\n- N'invente aucune information absente de la demande."
             }
           ]
-        }
+        },
+        "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
@@ -392,8 +389,8 @@
         "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
         "options": {
           "temperature": 0,
-          "maxRetries": 3,
-          "timeout": 60000
+          "timeout": 60000,
+          "maxRetries": 3
         }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
@@ -481,8 +478,7 @@
           "order": {
             "fields": [
               {
-                "field": 2001,
-                "direction": ""
+                "field": 2001
               }
             ]
           }
@@ -496,16 +492,16 @@
       ],
       "id": "bd3cf8b1-4bba-44b8-ab2c-a660a195a687",
       "name": "Fetch-Qualified-Technician",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "credentials": {
         "baserowTokenApi": {
           "id": "CTWOD5mxh3lARntH",
           "name": "Baserow Token account"
         }
-      },
-      "alwaysOutputData": true,
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000
+      }
     },
     {
       "parameters": {
@@ -685,8 +681,8 @@
             }
           ]
         },
-        "options": {},
-        "includeOtherFields": true
+        "includeOtherFields": true,
+        "options": {}
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -700,8 +696,8 @@
     {
       "parameters": {
         "authentication": "databaseToken",
-        "tableId": 204,
         "operation": "create",
+        "tableId": 204,
         "fieldsUi": {
           "fieldValues": [
             {
@@ -759,15 +755,15 @@
       ],
       "id": "43139d51-7077-44e0-a76f-8255b2500641",
       "name": "Create-Ticket",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "credentials": {
         "baserowTokenApi": {
           "id": "CTWOD5mxh3lARntH",
           "name": "Baserow Token account"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000
+      }
     },
     {
       "parameters": {
@@ -775,7 +771,7 @@
           "__rl": true,
           "value": "SWLogAuditEvent1",
           "mode": "list",
-          "cachedResultName": "SW - Log Audit Event"
+          "cachedResultName": "SW: Journal"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -883,14 +879,14 @@
       ],
       "id": "6e1d6b49-0639-4559-8212-9f1be5fca100",
       "name": "Notify-Requester",
+      "webhookId": "e7490a85-2c37-40f7-bdd5-8d0d9096fcef",
       "credentials": {
         "smtp": {
           "id": "MailpitSmtp00001",
           "name": "Mailpit SMTP"
         }
       },
-      "onError": "continueRegularOutput",
-      "webhookId": "e7490a85-2c37-40f7-bdd5-8d0d9096fcef"
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -945,20 +941,20 @@
       ],
       "id": "fe4d8608-901b-47d7-b3af-53d22eb80a19",
       "name": "Notify-Technician",
+      "webhookId": "1403eb6a-2b63-4102-9638-80af1fb5c4de",
       "credentials": {
         "smtp": {
           "id": "MailpitSmtp00001",
           "name": "Mailpit SMTP"
         }
       },
-      "onError": "continueRegularOutput",
-      "webhookId": "1403eb6a-2b63-4102-9638-80af1fb5c4de"
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "authentication": "databaseToken",
-        "tableId": 202,
         "operation": "update",
+        "tableId": 202,
         "rowId": "={{ $('Prepare-Ticket-Record').item.json.technician.id }}",
         "fieldsUi": {
           "fieldValues": [
@@ -977,15 +973,15 @@
       ],
       "id": "4c6377cc-5506-43ba-9c21-1d9e7c6b710d",
       "name": "Increment-Technician-Load",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "credentials": {
         "baserowTokenApi": {
           "id": "CTWOD5mxh3lARntH",
           "name": "Baserow Token account"
         }
       },
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
       "onError": "continueRegularOutput"
     },
     {
@@ -994,7 +990,7 @@
           "__rl": true,
           "value": "W2ReplyApprove01",
           "mode": "list",
-          "cachedResultName": "W2 - Reply Drafting & Human Approval"
+          "cachedResultName": "W2: Réponse"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
